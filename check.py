@@ -8,8 +8,8 @@ import requests
 WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
 PAGE_ID = os.environ.get("FB_PAGE_ID", "").strip()
 PAGE_TOKEN = os.environ.get("FB_PAGE_TOKEN", "").strip()
-# ใครที่จะถูกแท็ก เช่น @everyone หรือ <@&ID ของยศ> (เว้นว่างได้)
-MENTION = os.environ.get("DISCORD_MENTION", "").strip()
+# ใครที่จะถูกแท็ก ค่าเริ่มต้นคือ @everyone เปลี่ยนได้ด้วย Secret DISCORD_MENTION
+MENTION = os.environ.get("DISCORD_MENTION", "").strip() or "@everyone"
 MESSAGE = "📢 เพจมีโพสต์ใหม่!"
 API = "https://graph.facebook.com/v26.0"
 SEEN_FILE = "seen.json"

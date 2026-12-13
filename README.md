@@ -43,7 +43,7 @@ repo → **Settings → Secrets and variables → Actions → New repository sec
 
 ### ข้อความแจ้งเตือนและการแท็ก
 
-เพิ่ม Secret ชื่อ `DISCORD_MENTION` (ไม่ใส่ก็ได้)
+บอทแท็ก `@everyone` เป็นค่าเริ่มต้น ถ้าต้องการแท็กอย่างอื่น ให้เพิ่ม Secret ชื่อ `DISCORD_MENTION`
 
 | ต้องการแท็ก | ค่าที่ใส่ |
 |---|---|
