@@ -37,11 +37,25 @@ def fetch_posts():
     return data.get("data", [])
 
 
+def big_link(text, url):
+    """ทำแคปชั่นเป็นหัวข้อตัวใหญ่ที่เป็นลิงก์สีฟ้า (ทีละบรรทัด)"""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    result = ""
+    for line in lines or ["ดูโพสต์"]:
+        if "://" in line:  # Discord ไม่ให้มีลิงก์ซ้อนในข้อความลิงก์
+            part = line
+        else:
+            safe = line.replace("[", "［").replace("]", "］")
+            part = f"## [{safe}]({url})"
+        if len(result) + len(part) + 1 > 4000:  # ขีดจำกัดของ Discord คือ 4096
+            break
+        result += part + "\n"
+    return result.strip()
+
+
 def send(post):
     embed = {
-        "title": "โพสต์ใหม่จากเพจ",
-        "description": post.get("message", "")[:2000],
-        "url": post.get("permalink_url"),
+        "description": big_link(post.get("message", "")[:2000], post.get("permalink_url")),
         "timestamp": post.get("created_time"),
     }
     if post.get("full_picture"):
