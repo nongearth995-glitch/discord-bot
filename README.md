@@ -77,3 +77,14 @@ repo → **Settings → Secrets and variables → Actions → New repository sec
 - เวลารันของ GitHub Actions อาจช้ากว่ากำหนด
 - repo สาธารณะจะเห็นโค้ดและ `seen.json` ได้ แต่ไม่เห็น Secrets
 - เปลี่ยนความถี่ได้ที่ `cron` ใน `.github/workflows/notify.yml`
+
+## ทางเลือก: รันบน Cloudflare Workers (เช็กทุก 1 นาที)
+
+ใช้แทน GitHub Actions ได้ โค้ดอยู่ที่ `cloudflare/worker.js`
+
+1. สมัคร [Cloudflare](https://dash.cloudflare.com/sign-up) แล้วสร้าง Worker แบบ Hello World
+2. **Edit code** → ลบของเดิม วางโค้ดจาก `cloudflare/worker.js` → **Deploy**
+3. สร้างฐานข้อมูล **D1** แล้วผูกกับ Worker โดยใช้ชื่อ binding `DB`
+4. Worker → **Settings → Variables and Secrets** เพิ่ม `DISCORD_WEBHOOK_URL`, `FB_PAGE_ID`, `FB_PAGE_TOKEN` (ชนิด Secret)
+5. **Settings → Trigger Events → Cron Triggers** เพิ่ม `* * * * *`
+6. เมื่อใช้ได้แล้ว **ปิด workflow บน GitHub** (Actions → fb-to-discord → ··· → Disable workflow) ไม่อย่างนั้นจะส่งซ้ำ
