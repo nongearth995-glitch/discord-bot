@@ -1,7 +1,7 @@
 name: fb-to-discord
 on:
   schedule:
-    - cron: "7,37 * * * *"   # ทุก 30 นาที
+    - cron: "*/5 * * * *"      # ทุก 5 นาที (ถี่ที่สุดที่ GitHub ให้)
   workflow_dispatch:          # กดรันเองได้
 
 permissions:
