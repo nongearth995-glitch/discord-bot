@@ -41,6 +41,21 @@ repo → **Settings → Secrets and variables → Actions → New repository sec
 | `FB_PAGE_ID` | ID ของเพจ |
 | `FB_PAGE_TOKEN` | Page access token |
 
+### ข้อความแจ้งเตือนและการแท็ก
+
+เพิ่ม Secret ชื่อ `DISCORD_MENTION` (ไม่ใส่ก็ได้)
+
+| ต้องการแท็ก | ค่าที่ใส่ |
+|---|---|
+| ทุกคน | `@everyone` |
+| คนที่ออนไลน์ | `@here` |
+| ยศ | `<@&ID ของยศ>` |
+| สมาชิกคนเดียว | `<@ID ของผู้ใช้>` |
+
+วิธีคัดลอก ID: เปิด การตั้งค่าผู้ใช้ → ขั้นสูง → โหมดนักพัฒนา แล้วคลิกขวาที่ยศหรือสมาชิก → คัดลอก ID
+
+แก้ข้อความแจ้งเตือนได้ที่ `MESSAGE` ใน `check.py`
+
 ## 5. ทดสอบ
 
 แท็บ **Actions → fb-to-discord → Run workflow**

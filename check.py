@@ -8,6 +8,9 @@ import requests
 WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
 PAGE_ID = os.environ.get("FB_PAGE_ID", "").strip()
 PAGE_TOKEN = os.environ.get("FB_PAGE_TOKEN", "").strip()
+# ใครที่จะถูกแท็ก เช่น @everyone หรือ <@&ID ของยศ> (เว้นว่างได้)
+MENTION = os.environ.get("DISCORD_MENTION", "").strip()
+MESSAGE = "📢 เพจมีโพสต์ใหม่!"
 API = "https://graph.facebook.com/v26.0"
 SEEN_FILE = "seen.json"
 
@@ -43,9 +46,14 @@ def send(post):
     }
     if post.get("full_picture"):
         embed["image"] = {"url": post["full_picture"]}
+    payload = {
+        "content": f"{MENTION} {MESSAGE}".strip(),
+        "embeds": [embed],
+        "allowed_mentions": {"parse": ["everyone", "roles", "users"]},
+    }
     for _ in range(3):
         try:
-            r = requests.post(WEBHOOK_URL, json={"embeds": [embed]}, timeout=30)
+            r = requests.post(WEBHOOK_URL, json=payload, timeout=30)
         except requests.RequestException as e:
             sys.exit(f"ส่งเข้า Discord ไม่สำเร็จ ({type(e).__name__})")
         if r.status_code != 429:
