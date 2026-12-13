@@ -1,41 +1,69 @@
-import html
 import json
 import os
-import re
 import sys
 import time
 
-import feedparser
 import requests
 
-WEBHOOK_URL = os.environ["DISCORD_WEBHOOK_URL"]
-RSS_URL = os.environ["RSS_URL"]
+WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
+PAGE_ID = os.environ.get("FB_PAGE_ID", "").strip()
+PAGE_TOKEN = os.environ.get("FB_PAGE_TOKEN", "").strip()
+API = "https://graph.facebook.com/v26.0"
 SEEN_FILE = "seen.json"
 
 
-def clean(text):
-    """ตัดแท็ก HTML ที่ติดมากับ RSS ออก"""
-    text = re.sub(r"<br\s*/?>|</p>", "\n", text)
-    return html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
+def fetch_posts():
+    """โพสต์ล่าสุดของเพจ เรียงจากใหม่ไปเก่า"""
+    try:
+        r = requests.get(
+            f"{API}/{PAGE_ID}/posts",
+            params={
+                "fields": "id,message,created_time,permalink_url,full_picture",
+                "limit": 50,
+                "access_token": PAGE_TOKEN,
+            },
+            timeout=30,
+        )
+        data = r.json()
+    except (requests.RequestException, ValueError) as e:
+        # ไม่พิมพ์รายละเอียด เพราะอาจมี token ติดอยู่ใน URL
+        sys.exit(f"เรียก Facebook ไม่สำเร็จ ({type(e).__name__})")
+    if not r.ok:
+        err = data.get("error", {})
+        sys.exit(f"Facebook ตอบ {r.status_code} (code {err.get('code')}): {err.get('message')}")
+    return data.get("data", [])
 
 
-def send(entry):
-    payload = {"embeds": [{
-        "title": clean(entry.get("title", ""))[:256] or "โพสต์ใหม่",
-        "description": clean(entry.get("summary", ""))[:500],
-        "url": entry.get("link"),
-    }]}
+def send(post):
+    embed = {
+        "title": "โพสต์ใหม่จากเพจ",
+        "description": post.get("message", "")[:2000],
+        "url": post.get("permalink_url"),
+        "timestamp": post.get("created_time"),
+    }
+    if post.get("full_picture"):
+        embed["image"] = {"url": post["full_picture"]}
     for _ in range(3):
-        r = requests.post(WEBHOOK_URL, json=payload, timeout=30)
+        try:
+            r = requests.post(WEBHOOK_URL, json={"embeds": [embed]}, timeout=30)
+        except requests.RequestException as e:
+            sys.exit(f"ส่งเข้า Discord ไม่สำเร็จ ({type(e).__name__})")
         if r.status_code != 429:
             break
         time.sleep(float(r.headers.get("Retry-After", 5)))
     if not r.ok:
-        # ไม่พิมพ์ URL เว็บฮุคลง log
-        raise RuntimeError(f"Discord ตอบ {r.status_code}")
+        sys.exit(f"Discord ตอบ {r.status_code}")
 
 
 def main():
+    missing = [name for name, value in (
+        ("DISCORD_WEBHOOK_URL", WEBHOOK_URL),
+        ("FB_PAGE_ID", PAGE_ID),
+        ("FB_PAGE_TOKEN", PAGE_TOKEN),
+    ) if not value]
+    if missing:
+        sys.exit("ยังไม่ได้ตั้ง Secrets: " + ", ".join(missing))
+
     try:
         with open(SEEN_FILE) as f:
             seen = set(json.load(f))
@@ -44,24 +72,22 @@ def main():
         seen = set()
         first_run = True
 
-    feed = feedparser.parse(RSS_URL)
-    if not feed.entries:
-        sys.exit("ไม่พบโพสต์ใน RSS: ตรวจลิงก์ RSS_URL หรือบริการแปลง RSS")
+    posts = fetch_posts()
+    if not posts:
+        sys.exit("ไม่พบโพสต์: ตรวจ FB_PAGE_ID และสิทธิ์ของ token")
 
     try:
-        for entry in reversed(feed.entries):
-            uid = entry.get("id") or entry.get("link")
-            if not uid or uid in seen:
+        for post in reversed(posts):
+            if post["id"] in seen:
                 continue
             if not first_run:  # รอบแรกแค่จดไว้ ไม่ส่งโพสต์เก่า
-                send(entry)
+                send(post)
                 time.sleep(1)
-            seen.add(uid)  # จดหลังส่งสำเร็จเท่านั้น
+            seen.add(post["id"])  # จดหลังส่งสำเร็จเท่านั้น
     finally:
         # ถ้าส่งพลาดกลางทาง ยังบันทึกโพสต์ที่ส่งสำเร็จแล้ว
-        if not (first_run and not seen):
-            with open(SEEN_FILE, "w") as f:
-                json.dump(sorted(seen), f, indent=0)
+        with open(SEEN_FILE, "w") as f:
+            json.dump(sorted(seen), f, indent=0)
 
 
 if __name__ == "__main__":
